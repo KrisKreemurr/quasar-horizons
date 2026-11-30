@@ -444,6 +444,14 @@ public class BlockStateWrapper implements IBlockStateWrapper
 			{
 				this.opacity = calculateOpacity(this.blockState, isAir(this.blockState), this.isLiquid);
 			}
+			// Quasar MC: Immersive Portals' portal filler block (the inside of a lit nether portal) is no-occlusion, so it
+			// counted as fully transparent like glass and was dropped from the LOD (only the frame showed, with its
+			// texture smeared onto the bottom row). Translucent like water instead: drawn as its own see-through surface
+			// with the nether portal texture (its particle texture since 2026-11-30).
+			if (lowerCaseSerial.startsWith("immersive_portals:nether_portal_block"))
+			{
+				this.opacity = LodUtil.BLOCK_FULLY_TRANSPARENT + 1;
+			}
 			
 			// allow overriding if present 
 			if (overrideEventParam != null
