@@ -21,10 +21,13 @@ jobs:
       - name: Build 26.3
         run: |
           chmod +x gradlew
+          ok=0
           for i in 1 2 3; do
-            ./gradlew build -PmcVer=26.3.0 -PinfoGitCommit="${GITHUB_SHA}" -PinfoGitBranch="${GITHUB_REF_NAME}" -PinfoBuildSource="Quasar Horizons GitHub CI" && break
+            ./gradlew build -PmcVer=26.3.0 -PinfoGitCommit="${GITHUB_SHA}" -PinfoGitBranch="${GITHUB_REF_NAME}" -PinfoBuildSource="Quasar Horizons GitHub CI" && { ok=1; break; }
             echo "build attempt $i failed, retrying"; sleep 20
           done
+          # never upload a half-built jar: a compile error used to slip through as a "successful" run (2026-11-30)
+          [ "$ok" = 1 ] || { echo "all build attempts failed"; exit 1; }
           mkdir -p out
           cp build/forgix/*.jar out/ 2>/dev/null || true
           cp neoforge/build/libs/*.jar out/ 2>/dev/null || true
