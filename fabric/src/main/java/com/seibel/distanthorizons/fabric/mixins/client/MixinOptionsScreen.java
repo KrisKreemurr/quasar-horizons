@@ -98,6 +98,12 @@ public class MixinOptionsScreen extends Screen
 	@Inject(at = @At("RETURN"), method = "init")
 	private void dhConfig$init(CallbackInfo ci)
 	{
+		// Quasar MC: Quasium's Video Settings has a Distant Horizons page instead of this button
+		if (Boolean.getBoolean("quasarmc.quasium.videoSidebar"))
+		{
+			return;
+		}
+		
 		if (Config.Client.showDhOptionsButtonInMinecraftUi.get())
 		{
 			#if MC_VER < MC_1_17_1
