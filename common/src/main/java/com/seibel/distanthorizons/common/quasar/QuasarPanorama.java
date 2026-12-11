@@ -721,7 +721,22 @@ public final class QuasarPanorama
 	{
 		if (rememberedFailed || dimension == null) return null;
 		RememberedPano p = findRemembered(dimension, x, y, z, REMEMBERED_REACH);
-		if (p == null || !p.valid) return null;
+		if (p == null || !p.valid)
+		{
+			// remembered-disk-1: the picture saved on the last visit (not refreshed until you're there again)
+			RememberedStore.Stored st = RememberedStore.find(dimension, x, y, z, REMEMBERED_REACH);
+			if (st == null) return null;
+			float[] svp = new float[FACES * 16];
+			float[] sinv = new float[FACES * 16];
+			for (int f = 0; f < FACES; f++)
+			{
+				st.viewProj[f].get(svp, f * 16);
+				st.invViewProj[f].get(sinv, f * 16);
+			}
+			return new Object[] { st.colorView.clone(), st.depthView.clone(), svp, sinv, st.center.clone(),
+				RENDER_DEF.getDepthDirection().farDepth,
+				RENDER_DEF.getDepthRange() == EDhApiDepthRange.ZERO_TO_POS_ONE };
+		}
 		p.lastUsedMs = System.currentTimeMillis();
 		com.mojang.renderpearl.api.textures.GpuTextureView[] c = new com.mojang.renderpearl.api.textures.GpuTextureView[FACES];
 		com.mojang.renderpearl.api.textures.GpuTextureView[] d = new com.mojang.renderpearl.api.textures.GpuTextureView[FACES];
@@ -801,6 +816,16 @@ public final class QuasarPanorama
 						building.front = back;
 						building.valid = true;
 						building.builtMs = now;
+						// keep it for the next session too (read back from the GPU, written in the background)
+						com.mojang.renderpearl.api.textures.GpuTexture[] sc = new com.mojang.renderpearl.api.textures.GpuTexture[FACES];
+						com.mojang.renderpearl.api.textures.GpuTexture[] sd = new com.mojang.renderpearl.api.textures.GpuTexture[FACES];
+						for (int f2 = 0; f2 < FACES; f2++)
+						{
+							sc[f2] = building.colors[back][f2].getTexture();
+							sd[f2] = building.depths[back][f2].getTexture();
+						}
+						RememberedStore.save(building, building.dimension, building.centers[back], building.builtStart,
+							building.builtSize, sc, sd, building.viewProj[back], building.invViewProj[back]);
 					}
 				}
 			}
@@ -831,7 +856,8 @@ public final class QuasarPanorama
 			kept++;
 			if (p.valid) ready++;
 		}
-		return String.format(Locale.ROOT, "Remembered panoramas: %d kept (%d ready), %d faces/s", kept, ready, shownRememberedFaces);
+		return String.format(Locale.ROOT, "Remembered panoramas: %d kept (%d ready), %d faces/s, %s", kept, ready,
+			shownRememberedFaces, RememberedStore.summary());
 	}
 	
 	
