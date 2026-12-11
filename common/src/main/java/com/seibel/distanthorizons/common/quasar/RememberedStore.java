@@ -7,7 +7,7 @@ package com.seibel.distanthorizons.common.quasar;
 
 #if MC_VER >= MC_26_3_0
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuDevice;
+import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
