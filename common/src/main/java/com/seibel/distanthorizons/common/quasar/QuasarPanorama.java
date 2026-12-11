@@ -746,11 +746,20 @@ public final class QuasarPanorama
 		try
 		{
 			long now = System.currentTimeMillis();
+			// only the world whose LODs this pass draws may be built: right after stepping through a portal the
+			// other world's cube is still "wanted" for a moment, and was built from the wrong world's LODs
+			String drawing = params.clientLevelWrapper == null ? null : params.clientLevelWrapper.getDimensionName();
+			if (drawing == null) return;
 			RememberedPano building = null;
 			for (RememberedPano p : remembered)
 			{
 				if (p == null || p.dimension == null) continue;
-				if (p.nextFace >= 0) { building = p; break; }
+				if (p.nextFace >= 0)
+				{
+					if (!drawing.equals(p.dimension)) { p.nextFace = -1; continue; } // cut short; front cube stays
+					building = p;
+					break;
+				}
 			}
 			if (building == null)
 			{
@@ -758,6 +767,7 @@ public final class QuasarPanorama
 				for (RememberedPano p : remembered)
 				{
 					if (p == null || p.dimension == null || now - p.lastRequestMs > PORTAL_IDLE_MS) continue;
+					if (!drawing.equals(p.dimension)) continue;
 					if (!p.valid || now - p.builtMs > REMEMBERED_MAX_AGE_MS
 						|| p.wantStart != p.builtStart || p.wantSize != p.builtSize)
 					{
