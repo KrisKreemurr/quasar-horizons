@@ -156,6 +156,7 @@ public final class QuasarPanorama
 		liveFarClipDistance = 0f;
 		readSettings();
 		servicePortalPanoramas(renderParams);
+		serviceRememberedPanoramas(renderParams);
 		if (!enabled || failed || renderParams.renderBufferHandler == null || renderParams.exactCameraPosition == null)
 		{
 			frontValid = false;
@@ -606,6 +607,224 @@ public final class QuasarPanorama
 			t.printStackTrace();
 		}
 	}
+	
+	//=========================//
+	// remembered panoramas    //
+	//=========================//
+	
+	/*
+	 * Quasar MC: far terrain through portals into ANOTHER dimension. DH only holds the LODs of the world the player is
+	 * in, so a Nether portal can't build an Overworld panorama live. Instead, while the player is in the Overworld near
+	 * a portal into another dimension, a cube of the Overworld LODs around that portal is built and kept
+	 * ({@link #requestRemembered}); from the other side, the portal paints that remembered cube
+	 * ({@link #rememberedView}). It is as fresh as the last visit; far terrain rarely changes. Kept in memory only
+	 * (gone after a restart until the next visit). One face per frame, only while one is missing or old.
+	 */
+	private static final int MAX_REMEMBERED = 4;
+	private static final long REMEMBERED_MAX_AGE_MS = 30_000;
+	/** a remembered cube serves views whose camera is within this many blocks of where it was built */
+	private static final double REMEMBERED_REACH = 48.0;
+	
+	private static final class RememberedPano
+	{
+		// double-buffered: a rebuild cut short (the player stepped through the portal) keeps the last good cube
+		final BlazeTextureWrapper[][] colors = new BlazeTextureWrapper[2][FACES];
+		final BlazeTextureWrapper[][] depths = new BlazeTextureWrapper[2][FACES];
+		final Matrix4f[][] viewProj = new Matrix4f[2][FACES];
+		final Matrix4f[][] invViewProj = new Matrix4f[2][FACES];
+		final double[][] centers = new double[2][3];
+		int front = 0;
+		/** where this cube is for (matching requests and views); the built centre is centers[front] */
+		final double[] center = new double[3];
+		String dimension;
+		boolean valid;
+		int nextFace = -1;
+		long builtMs;
+		long lastUsedMs;
+		float builtStart = -1f;
+		int builtSize;
+		// wanted (set by requestRemembered this frame)
+		final double[] want = new double[3];
+		float wantStart;
+		int wantSize;
+		long lastRequestMs;
+		
+		RememberedPano(int slot)
+		{
+			for (int set = 0; set < 2; set++)
+			{
+				for (int f = 0; f < FACES; f++)
+				{
+					this.colors[set][f] = BlazeTextureWrapper.createColor("quasar_remembered_pano_color_" + slot + "_" + set + "_" + f);
+					this.depths[set][f] = BlazeTextureWrapper.createDepth("quasar_remembered_pano_depth_" + slot + "_" + set + "_" + f);
+					this.viewProj[set][f] = new Matrix4f();
+					this.invViewProj[set][f] = new Matrix4f();
+				}
+			}
+		}
+	}
+	
+	private static final RememberedPano[] remembered = new RememberedPano[MAX_REMEMBERED];
+	private static boolean rememberedFailed = false;
+	private static int rememberedFacesThisSecond = 0, shownRememberedFaces = 0;
+	private static long rememberedSecondStart = 0;
+	
+	/**
+	 * While in {@code dimension}: keep a far-terrain cube centred at (x, y, z), the place a portal from another
+	 * dimension looks out of. {@code start}: blocks where it begins (the portal's live terrain ends there).
+	 */
+	public static void requestRemembered(String dimension, double x, double y, double z, float start, int size)
+	{
+		if (rememberedFailed || dimension == null) return;
+		long now = System.currentTimeMillis();
+		RememberedPano slot = findRemembered(dimension, x, y, z, 4.0);
+		if (slot == null)
+		{
+			// a free slot, else the one used longest ago
+			RememberedPano oldest = null;
+			for (int i = 0; i < MAX_REMEMBERED; i++)
+			{
+				RememberedPano p = remembered[i];
+				if (p == null) { p = remembered[i] = new RememberedPano(i); }
+				if (p.dimension == null) { oldest = p; break; }
+				long used = Math.max(p.lastUsedMs, p.lastRequestMs);
+				if (oldest == null || used < Math.max(oldest.lastUsedMs, oldest.lastRequestMs)) oldest = p;
+			}
+			slot = oldest;
+			slot.dimension = dimension;
+			slot.valid = false;
+			slot.nextFace = -1;
+		}
+		slot.want[0] = x; slot.want[1] = y; slot.want[2] = z;
+		slot.center[0] = x; slot.center[1] = y; slot.center[2] = z;
+		slot.wantStart = start;
+		slot.wantSize = Math.max(64, Math.min(2048, size));
+		slot.lastRequestMs = now;
+	}
+	
+	private static RememberedPano findRemembered(String dimension, double x, double y, double z, double reach)
+	{
+		RememberedPano best = null;
+		double bestD = reach * reach;
+		for (RememberedPano p : remembered)
+		{
+			if (p == null || !dimension.equals(p.dimension)) continue;
+			double dx = x - p.center[0], dy = y - p.center[1], dz = z - p.center[2];
+			double d = dx * dx + dy * dy + dz * dz;
+			if (d <= bestD) { bestD = d; best = p; }
+		}
+		return best;
+	}
+	
+	/** The remembered cube of {@code dimension} nearest (x, y, z), same format as {@link #portalView}; null if none. */
+	public static Object[] rememberedView(String dimension, double x, double y, double z)
+	{
+		if (rememberedFailed || dimension == null) return null;
+		RememberedPano p = findRemembered(dimension, x, y, z, REMEMBERED_REACH);
+		if (p == null || !p.valid) return null;
+		p.lastUsedMs = System.currentTimeMillis();
+		com.mojang.renderpearl.api.textures.GpuTextureView[] c = new com.mojang.renderpearl.api.textures.GpuTextureView[FACES];
+		com.mojang.renderpearl.api.textures.GpuTextureView[] d = new com.mojang.renderpearl.api.textures.GpuTextureView[FACES];
+		float[] vp = new float[FACES * 16];
+		float[] inv = new float[FACES * 16];
+		int fr = p.front;
+		for (int f = 0; f < FACES; f++)
+		{
+			c[f] = p.colors[fr][f].getTextureView();
+			d[f] = p.depths[fr][f].getTextureView();
+			p.viewProj[fr][f].get(vp, f * 16);
+			p.invViewProj[fr][f].get(inv, f * 16);
+		}
+		return new Object[] { c, d, vp, inv, p.centers[fr].clone(),
+			RENDER_DEF.getDepthDirection().farDepth,
+			RENDER_DEF.getDepthRange() == EDhApiDepthRange.ZERO_TO_POS_ONE };
+	}
+	
+	private static void serviceRememberedPanoramas(RenderParams params)
+	{
+		if (rememberedFailed || params.renderBufferHandler == null || params.exactCameraPosition == null) return;
+		try
+		{
+			long now = System.currentTimeMillis();
+			RememberedPano building = null;
+			for (RememberedPano p : remembered)
+			{
+				if (p == null || p.dimension == null) continue;
+				if (p.nextFace >= 0) { building = p; break; }
+			}
+			if (building == null)
+			{
+				// start one rebuild: wanted this frame (player is in its world, near it) and missing, old or changed
+				for (RememberedPano p : remembered)
+				{
+					if (p == null || p.dimension == null || now - p.lastRequestMs > PORTAL_IDLE_MS) continue;
+					if (!p.valid || now - p.builtMs > REMEMBERED_MAX_AGE_MS
+						|| p.wantStart != p.builtStart || p.wantSize != p.builtSize)
+					{
+						int back = 1 - p.front;
+						p.centers[back][0] = p.want[0]; p.centers[back][1] = p.want[1]; p.centers[back][2] = p.want[2];
+						p.builtStart = p.wantStart;
+						p.builtSize = p.wantSize;
+						p.nextFace = 0;
+						building = p;
+						break;
+					}
+				}
+			}
+			if (building != null)
+			{
+				if (now - building.lastRequestMs > PORTAL_IDLE_MS)
+				{
+					building.nextFace = -1; // left its world (or walked away) mid-build: try again next visit
+				}
+				else
+				{
+					DhGpuTimer.mark("Remembered panorama face");
+					int f = building.nextFace, back = 1 - building.front;
+					renderFaceInto(params, building.colors[back][f], building.depths[back][f], building.centers[back], f,
+						building.builtStart, building.builtSize, building.viewProj[back][f], building.invViewProj[back][f]);
+					rememberedFacesThisSecond++;
+					building.nextFace++;
+					if (building.nextFace >= FACES)
+					{
+						building.nextFace = -1;
+						building.front = back;
+						building.valid = true;
+						building.builtMs = now;
+					}
+				}
+			}
+			if (now - rememberedSecondStart >= 1000)
+			{
+				rememberedSecondStart = now;
+				shownRememberedFaces = rememberedFacesThisSecond;
+				rememberedFacesThisSecond = 0;
+			}
+		}
+		catch (Throwable t)
+		{
+			rememberedFailed = true;
+			currentFace = null;
+			System.err.println("[Quasar Horizons] remembered panoramas disabled after an error: " + t);
+			t.printStackTrace();
+		}
+	}
+	
+	/** F3: remembered (other-dimension) panoramas kept. */
+	public static String getRememberedF3Line()
+	{
+		if (rememberedFailed) return "Remembered panoramas: disabled after an error (see log)";
+		int kept = 0, ready = 0;
+		for (RememberedPano p : remembered)
+		{
+			if (p == null || p.dimension == null) continue;
+			kept++;
+			if (p.valid) ready++;
+		}
+		return String.format(Locale.ROOT, "Remembered panoramas: %d kept (%d ready), %d faces/s", kept, ready, shownRememberedFaces);
+	}
+	
+	
 	
 	/** F3: portal panoramas in use and faces built per second. */
 	public static String getPortalF3Line()
