@@ -73,6 +73,9 @@ final class RememberedStore
 	private static final ConcurrentLinkedQueue<Decoded> ready = new ConcurrentLinkedQueue<>();
 	private static final Map<Object, Long> lastSaved = new IdentityHashMap<>();
 	private static boolean failed;
+	/** pictures written to disk this session / last save error (F3) */
+	private static volatile int written;
+	private static volatile String lastError;
 
 	private RememberedStore() {}
 
@@ -347,9 +350,11 @@ final class RememberedStore
 				out.write(faces, 0, faceBytes * 12);
 			}
 			Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			written++;
 		}
 		catch (Throwable t)
 		{
+			lastError = t.getClass().getSimpleName();
 			System.err.println("[Quasar Horizons] couldn't save a remembered panorama: " + t);
 		}
 	}
@@ -359,7 +364,8 @@ final class RememberedStore
 	{
 		int loaded = 0;
 		for (Stored s : onDisk) if (s.colorView != null) loaded++;
-		return onDisk.size() + " saved (" + loaded + " loaded)";
+		return onDisk.size() + " on disk at load (" + loaded + " loaded), " + written + " written this session"
+			+ (failed ? ", saving OFF after an error" : "") + (lastError != null ? ", last save error " + lastError : "");
 	}
 }
 #endif
