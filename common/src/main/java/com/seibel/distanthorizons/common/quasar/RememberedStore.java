@@ -312,8 +312,8 @@ final class RememberedStore
 			for (int f = 0; f < 6; f++)
 			{
 				// colour then depth per face, the order the file stores them in
-				encoder.copyTextureToBuffer(color[f], buf, (long) faceBytes * (f * 2L), done, 0);
-				encoder.copyTextureToBuffer(depth[f], buf, (long) faceBytes * (f * 2L + 1), done, 0);
+				encoder.copyTextureToBuffer(color[f], buf, (long) faceBytes * (f * 2L), 0); RenderSystem.queueFencedTask(done); // 26.4: no copy callback
+				encoder.copyTextureToBuffer(depth[f], buf, (long) faceBytes * (f * 2L + 1), 0); RenderSystem.queueFencedTask(done); // 26.4: no copy callback
 			}
 		}
 		catch (Throwable t)

@@ -56,13 +56,13 @@ import net.minecraft.client.renderer.RenderType;
 #elif MC_VER <= MC_1_21_10
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 #elif MC_VER <= MC_1_21_11
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 #else
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 #endif
 
 #if MC_VER <= MC_1_12_2
@@ -323,7 +323,7 @@ public class TexturedButtonWidget
 	{
 		if (this.renderBackground)
 		{
-			matrices.blitSprite(SPRITES.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
+			matrices.blitSprite(SPRITES.get(this.active, (this.isHovered() || this.isFocused())), this.getX(), this.getY(), this.getWidth(), this.getHeight());
 		}
 		
 		// Renders the sprite
@@ -342,7 +342,7 @@ public class TexturedButtonWidget
 		{
 			matrices.blitSprite(
 					RenderType::guiTextured,
-					SPRITES.get(this.active, this.isHoveredOrFocused()),
+					SPRITES.get(this.active, (this.isHovered() || this.isFocused())),
 					this.getX(), this.getY(),
 					this.getWidth(), this.getHeight());
 		}
@@ -368,8 +368,8 @@ public class TexturedButtonWidget
 		if (this.renderBackground)
 		{
 			matrices.blitSprite(
-					RenderPipelines.GUI_TEXTURED,
-					SPRITES.get(this.active, this.isHoveredOrFocused()),
+					net.minecraft.client.gui.GuiPipeline.TEXTURED,
+					SPRITES.get(this.active, (this.isHovered() || this.isFocused())),
 					this.getX(), this.getY(),
 					this.getWidth(), this.getHeight());
 		}
@@ -380,7 +380,7 @@ public class TexturedButtonWidget
 		else if (this.isHovered) { i = 1; }
 		
 		matrices.blit(
-				RenderPipelines.GUI_TEXTURED,
+				net.minecraft.client.gui.GuiPipeline.TEXTURED,
 				this.textureResourceLocation,
 				this.getX(), this.getY(),
 				this.u, this.v + (this.hoveredVOffset * i),
@@ -395,8 +395,8 @@ public class TexturedButtonWidget
 		if (this.renderBackground)
 		{
 			matrices.blitSprite(
-				RenderPipelines.GUI_TEXTURED,
-				SPRITES.get(this.active, this.isHoveredOrFocused()),
+				net.minecraft.client.gui.GuiPipeline.TEXTURED,
+				SPRITES.get(this.active, (this.isHovered() || this.isFocused())),
 				this.getX(), this.getY(),
 				this.getWidth(), this.getHeight());
 		}
@@ -407,7 +407,7 @@ public class TexturedButtonWidget
 		else if (this.isHovered) { i = 1; }
 		
 		matrices.blit(
-			RenderPipelines.GUI_TEXTURED,
+			net.minecraft.client.gui.GuiPipeline.TEXTURED,
 			this.textureResourceLocation,
 			this.getX(), this.getY(),
 			this.u, this.v + (this.hoveredVOffset * i),
@@ -417,13 +417,15 @@ public class TexturedButtonWidget
 	
 	#else
 	@Override
-	protected void extractContents(GuiGraphicsExtractor matrices, int mouseX, int mouseY, float delta)
-	{
+	protected void extractContents(GuiGraphicsExtractor matrices) {
+	    int mouseX = matrices.mouseX();
+	    int mouseY = matrices.mouseY();
+	    float delta = matrices.partialTicks();
 		if (this.renderBackground)
 		{
 			matrices.blitSprite(
-					RenderPipelines.GUI_TEXTURED,
-					SPRITES.get(this.active, this.isHoveredOrFocused()),
+					net.minecraft.client.gui.GuiPipeline.TEXTURED,
+					SPRITES.get(this.active, (this.isHovered() || this.isFocused())),
 					this.getX(), this.getY(),
 					this.getWidth(), this.getHeight());
 		}
@@ -434,7 +436,7 @@ public class TexturedButtonWidget
 		else if (this.isHovered) { i = 1; }
 		
 		matrices.blit(
-				RenderPipelines.GUI_TEXTURED,
+				net.minecraft.client.gui.GuiPipeline.TEXTURED,
 				this.textureResourceLocation,
 				this.getX(), this.getY(),
 				this.u, this.v + (this.hoveredVOffset * i),

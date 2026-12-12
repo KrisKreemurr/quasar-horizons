@@ -24,7 +24,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 #else
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.commands.RenderPass;
@@ -71,6 +71,9 @@ public class RenderPassWrapper implements AutoCloseable
 		#else
 		this.renderPass = COMMAND_ENCODER.createRenderPass(
 			nameGetterFunc,
+			// 26.4: every pass names a layout (attachment formats); pipelines compile against its subpass
+			com.seibel.distanthorizons.common.render.blaze.util.BlazePassLayouts.of(colorTexture.getTextureView(),
+				depthTexture == null ? null : depthTexture.getTextureView()),
 			colorTexture.getTextureView(),
 			/*clearColor*/ Optional.empty(),
 			depthTexture.getTextureView(),
@@ -129,7 +132,7 @@ public class RenderPassWrapper implements AutoCloseable
 		#if MC_VER <= MC_26_2_0
 		this.renderPass.setPipeline(pipeline);
 		#else
-		CompiledRenderPipeline compiledPipeline = RenderSystem.getCompiledPipeline(pipeline);
+		CompiledRenderPipeline compiledPipeline = RenderSystem.getCompiledPipeline(pipeline, this.renderPass.activeSubpass());
 		this.renderPass.setPipeline(compiledPipeline);
 		#endif
 	}

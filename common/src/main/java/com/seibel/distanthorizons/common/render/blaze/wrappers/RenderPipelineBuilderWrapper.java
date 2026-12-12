@@ -16,7 +16,8 @@ import net.minecraft.resources.Identifier;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.*;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline; // 26.4: moved back to blaze3d
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.resources.Identifier;
 #endif
 
@@ -286,7 +287,7 @@ public class RenderPipelineBuilderWrapper
 			this.blazePipelineBuilder.withColorTargetState(
 				new ColorTargetState(
 					Optional.ofNullable(this.blendFunction),
-					GpuFormat.RGBA8_UNORM,
+					// 26.4: the format belongs to the render pass layout
 					this.writeColor ? ColorTargetState.WRITE_ALL : ColorTargetState.WRITE_NONE
 				)
 			);

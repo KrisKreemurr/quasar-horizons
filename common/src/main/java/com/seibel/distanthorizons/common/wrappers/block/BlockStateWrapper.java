@@ -51,7 +51,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.BeaconBeamBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets; // 26.4: block sounds are data-driven sets
 import net.minecraft.world.level.block.state.BlockState;
 #endif
 import com.seibel.distanthorizons.core.logging.DhLogger;
@@ -551,7 +551,7 @@ public class BlockStateWrapper implements IBlockStateWrapper
 					#if MC_VER <= MC_1_19_4
 					colorInt = ((BeaconBeamBlock) block).getColor().getMaterialColor().col;
 					#else
-					colorInt = ((BeaconBeamBlock) block).getColor().getMapColor().col;
+					colorInt = ((BeaconBeamBlock) block).getColor() & 0xFFFFFF; // 26.4: the beam colour itself (was the dye map colour, RGB)
 					#endif
 					
 					beaconTintColor = ColorUtil.toColorObjRGB(colorInt);
@@ -783,14 +783,14 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		#elif MC_VER <= MC_1_12_2
 		isWoodSoundingBlock = blockState.getBlock().getSoundType() == SoundType.WOOD;
 		#else 
-		isWoodSoundingBlock = blockState.getSoundType() == SoundType.WOOD;
+		isWoodSoundingBlock = soundIs(blockState, BlockSoundSets.WOOD);
 		#endif
 		
 		boolean isCherryWood;
 		#if MC_VER <= MC_1_19_2
 		isCherryWood = false;
 		#else
-		isCherryWood = blockState.getSoundType() == SoundType.CHERRY_WOOD;
+		isCherryWood = soundIs(blockState, BlockSoundSets.CHERRY_WOOD);
 		#endif
 		
 		if (isWoodSoundingBlock
@@ -816,19 +816,19 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		#elif MC_VER <= MC_1_12_2
 		isMetalSoundingBlock = blockState.getBlock().getSoundType() == SoundType.METAL;
 		#else
-		isMetalSoundingBlock = blockState.getSoundType() == SoundType.METAL;
+		isMetalSoundingBlock = soundIs(blockState, BlockSoundSets.METAL);
 		#endif
 		
 		boolean isCopperSounding;
 		#if MC_VER <= MC_1_18_2
 		isCopperSounding = false;
 		#elif MC_VER <= MC_1_20_2
-		isCopperSounding = blockState.getSoundType() == SoundType.COPPER;
+		isCopperSounding = soundIs(blockState, BlockSoundSets.COPPER);
 		#else
 		isCopperSounding
-		    = blockState.getSoundType() == SoundType.COPPER
-				|| blockState.getSoundType() == SoundType.COPPER_BULB
-				|| blockState.getSoundType() == SoundType.COPPER_GRATE;
+		    = soundIs(blockState, BlockSoundSets.COPPER)
+				|| soundIs(blockState, BlockSoundSets.COPPER_BULB)
+				|| soundIs(blockState, BlockSoundSets.COPPER_GRATE);
 		#endif
 		
 		if (isMetalSoundingBlock
@@ -890,10 +890,10 @@ public class BlockStateWrapper implements IBlockStateWrapper
 		//region
 		
 		#if MC_VER >= MC_1_17_1
-		if (blockState.getSoundType() == SoundType.DEEPSLATE
-			|| blockState.getSoundType() == SoundType.DEEPSLATE_BRICKS
-			|| blockState.getSoundType() == SoundType.DEEPSLATE_TILES
-			|| blockState.getSoundType() == SoundType.POLISHED_DEEPSLATE
+		if (soundIs(blockState, BlockSoundSets.DEEPSLATE)
+			|| soundIs(blockState, BlockSoundSets.DEEPSLATE_BRICKS)
+			|| soundIs(blockState, BlockSoundSets.DEEPSLATE_TILES)
+			|| soundIs(blockState, BlockSoundSets.POLISHED_DEEPSLATE)
 			|| lowercaseSerialString.contains("deepslate") )
 		{
 			return EDhApiBlockMaterial.DEEPSLATE;
@@ -1879,5 +1879,12 @@ public class BlockStateWrapper implements IBlockStateWrapper
 	//endregion
 	
 	
+	
+
+	/** 26.4: whether the block's sound set is this one (sets are registry keys now). */
+	private static boolean soundIs(BlockState state, net.minecraft.resources.ResourceKey<net.minecraft.world.level.block.sounds.BlockSoundSet> set)
+	{
+		return state.getSounds().map(set::equals).orElse(false);
+	}
 	
 }

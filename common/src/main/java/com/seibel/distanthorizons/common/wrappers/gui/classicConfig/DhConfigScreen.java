@@ -894,7 +894,7 @@ class DhConfigScreen extends DhScreen
 				1, 1,
 				(button) -> { });
 			
-			spacerButton.visible = false;
+			spacerButton.setVisible(false);
 			this.configListWidget.addButton(this, configType, spacerButton, null, null, null);
 			
 			return true;
@@ -940,9 +940,12 @@ class DhConfigScreen extends DhScreen
 	#elif MC_VER <= MC_1_21_11
 	public void render(GuiGraphics matrices, int mouseX, int mouseY, float delta)
 	#else
-	public void extractRenderState(GuiGraphicsExtractor matrices, int mouseX, int mouseY, float delta)
+	public void extractRenderState(GuiGraphicsExtractor matrices)
 	#endif
 	{
+			int mouseX = matrices.mouseX();
+			int mouseY = matrices.mouseY();
+			float delta = matrices.partialTicks();
 		#if MC_VER <= MC_1_12_2
 		this.drawDefaultBackground();
 		#elif MC_VER < MC_1_20_2 // 1.20.2 now enables this by default in the `this.list.render` function
@@ -950,7 +953,7 @@ class DhConfigScreen extends DhScreen
 		#elif MC_VER <= MC_1_21_11
 		super.render(matrices, mouseX, mouseY, delta);
 		#else
-		super.extractRenderState(matrices, mouseX, mouseY, delta);
+		super.extractRenderState(matrices);
 		#endif
 		
 		// Render buttons
@@ -959,7 +962,7 @@ class DhConfigScreen extends DhScreen
 		#elif MC_VER <= MC_1_21_11
 		this.configListWidget.render(matrices, mouseX, mouseY, delta);
 		#else
-		this.configListWidget.extractRenderState(matrices, mouseX, mouseY, delta);
+		this.configListWidget.extractRenderState(matrices);
 		#endif
 		
 		

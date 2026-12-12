@@ -242,8 +242,11 @@ public class ServerLevelWrapper implements IServerLevelWrapper
 	{
 		#if MC_VER <= MC_1_12_2
 		return this.level.getSeed();
-		#else
+		#elif MC_VER < MC_26_4_0
 		return this.level.getBiomeManager().biomeZoomSeed;
+		#else
+		// 26.4: levels have no BiomeManager; this is the value it used to hold
+		return net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(this.level.getSeed());
 		#endif
 	}
 	

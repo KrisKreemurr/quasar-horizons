@@ -466,8 +466,11 @@ public class ClientLevelWrapper implements IClientLevelWrapper
 	{
 		#if MC_VER <= MC_1_12_2
 		return this.level.getSeed();
-		#else
+		#elif MC_VER < MC_26_4_0
 		return this.level.getBiomeManager().biomeZoomSeed;
+		#else
+		// 26.4: the hashed seed no longer reaches the client
+		return 0L;
 		#endif
 	}
 	

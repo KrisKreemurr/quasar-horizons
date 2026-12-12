@@ -125,8 +125,10 @@ import net.minecraft.world.level.material.FogType;
 #if MC_VER <= MC_1_21_4
 #elif MC_VER <= MC_26_2_0
 import com.mojang.blaze3d.opengl.GlTexture;
-#else
+#elif MC_VER < MC_26_4_0
 import com.mojang.renderpearl.backend.opengl.GlTexture;
+#else
+// 26.4: GlTexture isn't public (Quasar MC renders with Vulkan, so the GL texture ids below are -1)
 #endif
 
 #if MC_VER <= MC_1_21_10
@@ -421,7 +423,11 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 			MC.options.getEffectiveRenderDistance(),
 			MC.deltaTracker,
 			darkenAmount,
-			MC.level);
+			MC.level
+			#if MC_VER >= MC_26_4_0
+			, /* shouldCreateBossFog */ false
+			#endif
+			);
 		Vector4f colorValues = fogData.color;
 		#endif
 		
@@ -643,6 +649,9 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		}
 		#elif MC_VER < MC_1_21_5
 		return this.getRenderTarget().getDepthTextureId();
+		#elif MC_VER >= MC_26_4_0
+		// 26.4: GlTexture isn't public; Quasar MC renders with Vulkan, which has no GL texture ids
+		return -1;
 		#else
 		try
 		{		
@@ -675,6 +684,9 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return MC.getFramebuffer().framebufferTexture;
 		#elif MC_VER < MC_1_21_5
 		return this.getRenderTarget().getColorTextureId();
+		#elif MC_VER >= MC_26_4_0
+		// 26.4: GlTexture isn't public; Quasar MC renders with Vulkan, which has no GL texture ids
+		return -1;
 		#else
 		try
 		{
@@ -747,7 +759,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		
 		#elif MC_VER < MC_1_17_1
 		Camera camera = MC.gameRenderer.getMainCamera();
-		FluidState fluidState=camera.getFluidInCamera();
+		FluidState fluidState=camera.getFogType();
 		boolean cameraNotInFluid =! (fluidState.is(FluidTags.WATER) || fluidState.is(FluidTags.LAVA));
 	    if(cameraNotInFluid)
 	    {	
@@ -764,7 +776,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return !cameraNotInFluid || isBlind;
 		
 		#elif MC_VER <= MC_1_19_2
-		boolean cameraNotInFluid=MC.gameRenderer.getMainCamera().getFluidInCamera() == FogType.NONE;	
+		boolean cameraNotInFluid=MC.gameRenderer.getMainCamera().getFogType() == FogType.NONE;	
 	    if(cameraNotInFluid)
 	    {	
 			String fluidAtCamera= Registry.FLUID.getKey(MC.level.getFluidState(MC.gameRenderer.getMainCamera().getBlockPosition()).getType()).toString();	
@@ -780,7 +792,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return !cameraNotInFluid || isBlind;
 
 		#elif MC_VER <= MC_1_21_10
-		boolean cameraNotInFluid = MC.gameRenderer.getMainCamera().getFluidInCamera() == FogType.NONE;
+		boolean cameraNotInFluid = MC.gameRenderer.getMainCamera().getFogType() == FogType.NONE;
 		if(cameraNotInFluid)
 		{
 			String fluidAtCamera = BuiltInRegistries.FLUID.getKey(MC.level.getFluidState(MC.gameRenderer.getMainCamera().getBlockPosition()).getType()).toString();
@@ -796,7 +808,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return !cameraNotInFluid || isBlind;
 		
 		#elif MC_VER <= MC_26_1_2
-		boolean cameraNotInFluid=MC.gameRenderer.getMainCamera().getFluidInCamera() == FogType.NONE;	
+		boolean cameraNotInFluid=MC.gameRenderer.getMainCamera().getFogType() == FogType.NONE;	
 		if(cameraNotInFluid)
 		{	
 			String fluidAtCamera=BuiltInRegistries.FLUID.getKey(MC.level.getFluidState(MC.gameRenderer.getMainCamera().blockPosition()).getType()).toString();
@@ -812,7 +824,7 @@ public class MinecraftRenderWrapper implements IMinecraftRenderWrapper
 		return !cameraNotInFluid || isBlind;
 		
 		#else
-		boolean cameraNotInFluid = MC.gameRenderer.mainCamera().getFluidInCamera() == FogType.NONE;
+		boolean cameraNotInFluid = MC.gameRenderer.mainCamera().getFogType() == FogType.NONE;
 		if(cameraNotInFluid)
 		{
 			String fluidAtCamera = BuiltInRegistries.FLUID.getKey(

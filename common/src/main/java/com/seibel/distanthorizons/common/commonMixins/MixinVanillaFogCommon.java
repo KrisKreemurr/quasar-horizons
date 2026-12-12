@@ -165,10 +165,10 @@ public class MixinVanillaFogCommon
 		IBlockState fluidState = mc.world.getBlockState(new BlockPos(view.getPositionEyes(mc.getRenderPartialTicks())));
 		boolean cameraNotInFluid = !(fluidState.getMaterial().isLiquid() || fluidState.getBlock() instanceof IFluidBlock);
 		#elif MC_VER < MC_1_17_1
-		FluidState fluidState = camera.getFluidInCamera();
+		FluidState fluidState = camera.getFogType();
 		boolean cameraNotInFluid = fluidState.isEmpty();
 		#else
-		FogType fogTypes = camera.getFluidInCamera();
+		FogType fogTypes = camera.getFogType();
 		boolean cameraNotInFluid = (fogTypes == FogType.NONE);
 		#endif
 		

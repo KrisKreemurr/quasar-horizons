@@ -218,9 +218,12 @@ public class ChangelogScreen extends DhScreen
     #elif MC_VER <= MC_1_21_11
 	public void render(GuiGraphics matrices, int mouseX, int mouseY, float delta)
     #else
-	public void extractRenderState(GuiGraphicsExtractor matrices, int mouseX, int mouseY, float delta)
+	public void extractRenderState(GuiGraphicsExtractor matrices)
     #endif
 	{
+			int mouseX = matrices.mouseX();
+			int mouseY = matrices.mouseY();
+			float delta = matrices.partialTicks();
 		#if MC_VER <= MC_1_12_2
 		this.drawDefaultBackground(); // Render background
 		#elif MC_VER < MC_1_20_2
@@ -269,8 +272,8 @@ public class ChangelogScreen extends DhScreen
 		super.render(matrices, mouseX, mouseY, delta); // Render the buttons
 		this.changelogArea.render(matrices, mouseX, mouseY, delta); // Render the changelog
 		#else
-		super.extractRenderState(matrices, mouseX, mouseY, delta); // Render the buttons
-		this.changelogArea.extractRenderState(matrices, mouseX, mouseY, delta); // Render the changelog
+		super.extractRenderState(matrices); // Render the buttons
+		this.changelogArea.extractRenderState(matrices); // Render the changelog
 	    #endif
 		
 		// Render title
@@ -440,8 +443,11 @@ public class ChangelogScreen extends DhScreen
 		public void renderContent(GuiGraphics matrices, int y, int x, boolean hovered, float tickDelta)
 		{ matrices.drawString(textRenderer, this.text, 12, y + 5, 0xFFFFFF); }
 		#else
-		public void extractContent(GuiGraphicsExtractor matrices, int y, int x, boolean hovered, float tickDelta)
-		{ matrices.text(textRenderer, this.text, 12, y + 5, 0xFFFFFF); }
+		public void extractContent(GuiGraphicsExtractor matrices, boolean hovered)
+		{
+			int y = matrices.mouseX();
+			int x = matrices.mouseY();
+			float tickDelta = matrices.partialTicks(); matrices.text(textRenderer, this.text, 12, y + 5, 0xFFFFFF); }
         #endif
 		
 		#if MC_VER > MC_1_12_2

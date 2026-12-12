@@ -44,7 +44,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 #else
 import com.mojang.renderpearl.api.textures.GpuTexture;
+#if MC_VER < MC_26_4_0
 import com.mojang.renderpearl.backend.opengl.GlTexture;
+#endif
 #endif
 
 #if MC_VER <= MC_1_21_11
@@ -115,11 +117,14 @@ public class MixinLightTexture
 		this.renderWrapper.setLightmapGpuTexture(this.texture);
 		#else
 		
+		#if MC_VER < MC_26_4_0
 		if (this.renderDef.getRenderApi() == EDhApiRenderingApi.OPEN_GL)
 		{
 			GlTexture glTexture = (GlTexture) this.texture;
 			this.renderWrapper.setLightmapId(glTexture.glId());
 		}
+		#endif
+		// 26.4: GlTexture isn't public; Quasar MC renders with Vulkan
 		
 		// this will be used for Blaze3D OpenGL and Vulkan
 		this.renderWrapper.setLightmapGpuTexture(this.texture);

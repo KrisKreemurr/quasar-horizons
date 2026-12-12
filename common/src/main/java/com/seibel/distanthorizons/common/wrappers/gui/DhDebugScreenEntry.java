@@ -56,7 +56,7 @@ public class DhDebugScreenEntry implements net.minecraft.client.gui.components.d
 			// The screen entry
 			new DhDebugScreenEntry()
 		);
-		#else
+		#elif MC_VER < MC_26_4_0
 		DebugScreenEntries.register(
 			// The id, this will be displayed on the options screen
 			ModInfo.RESOURCE_NAMESPACE,
@@ -64,6 +64,8 @@ public class DhDebugScreenEntry implements net.minecraft.client.gui.components.d
 			// The screen entry
 			new DhDebugScreenEntry()
 		);
+		#else
+		// 26.4: F3 entries are a client registry, filled through NeoForge's RegisterEvent (NeoforgeMain)
 		#endif
 	}
 	
@@ -75,10 +77,8 @@ public class DhDebugScreenEntry implements net.minecraft.client.gui.components.d
 		F3Screen.addStringToDisplay(messageList);
 		messageList.addAll(com.seibel.distanthorizons.common.quasar.DhGpuTimer.getF3Lines());
 		
-		for (String message : messageList)
-		{
-			displayer.addLine(message);
-		}
+		// 26.4: lines go into a group
+		displayer.addToGroup(net.minecraft.client.gui.components.debug.DebugGroups.MISC, messageList);
 		
 		//region
 		

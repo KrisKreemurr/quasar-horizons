@@ -140,9 +140,12 @@ public class MinecraftScreen
         #elif MC_VER <= MC_1_21_11
 		public void render(GuiGraphics matrices, int mouseX, int mouseY, float delta)
         #else
-		public void extractRenderState(GuiGraphicsExtractor matrices, int mouseX, int mouseY, float delta)
+		public void extractRenderState(GuiGraphicsExtractor matrices)
         #endif
 		{
+			int mouseX = matrices.mouseX();
+			int mouseY = matrices.mouseY();
+			float delta = matrices.partialTicks();
 			#if MC_VER <= MC_1_12_2
 			this.drawDefaultBackground();
 			#elif MC_VER < MC_1_20_2
@@ -158,7 +161,7 @@ public class MinecraftScreen
 			#elif MC_VER <= MC_1_21_11
 			this.configListWidget.render(matrices, mouseX, mouseY, delta); // Renders the items in the render list (currently only used to tint background darker)
 			#else
-			this.configListWidget.extractRenderState(matrices, mouseX, mouseY, delta); // Renders the items in the render list (currently only used to tint background darker)
+			this.configListWidget.extractRenderState(matrices); // Renders the items in the render list (currently only used to tint background darker)
 			#endif
 		    
 			this.screen.mouseX = mouseX;
@@ -170,7 +173,7 @@ public class MinecraftScreen
 			#elif MC_VER <= MC_1_21_11
 			super.render(matrices, mouseX, mouseY, delta); // Render the vanilla stuff (currently only used for the background and tint)
 			#else
-			super.extractRenderState(matrices, mouseX, mouseY, delta); // Renders the items in the render list (currently only used to tint background darker)
+			super.extractRenderState(matrices); // Renders the items in the render list (currently only used to tint background darker)
 			#endif
 		}
 		

@@ -71,6 +71,16 @@ public class NeoforgeMain extends AbstractModInitializer
 {
 	public NeoforgeMain(IEventBus eventBus)
 	{
+		#if MC_VER >= MC_26_4_0
+		// 26.4: the F3 entry is registered through the client registry
+		if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient())
+		{
+			eventBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> e.register(
+				net.minecraft.client.core.registries.ClientRegistries.DEBUG_SCREEN_ENTRY,
+				net.minecraft.resources.Identifier.fromNamespaceAndPath(com.seibel.distanthorizons.coreapi.ModInfo.RESOURCE_NAMESPACE, "distant_horizons"),
+				com.seibel.distanthorizons.common.wrappers.gui.DhDebugScreenEntry::new));
+		}
+		#endif
 		// handles singleplayer, LAN, and connecting to a server
 		eventBus.addListener((FMLClientSetupEvent e) ->
 		{

@@ -496,11 +496,14 @@ public class ChunkWrapper implements IChunkWrapper
 		return BiomeWrapper.getBiomeWrapper(this.chunk.getBiomes().getNoiseBiome(
 				QuartPos.fromBlock(relX), QuartPos.fromBlock(relY), QuartPos.fromBlock(relZ)),
 				this.wrappedLevel);
-		#else 
+		#elif MC_VER < MC_26_4_0
 		//Now returns a Holder<Biome> instead of Biome
 		return BiomeWrapper.getBiomeWrapper(this.chunk.getNoiseBiome(
 				QuartPos.fromBlock(relX), QuartPos.fromBlock(relY), QuartPos.fromBlock(relZ)),
 				this.wrappedLevel);
+		#else
+		// 26.4: sections keep a biome per block
+		return BiomeWrapper.getBiomeWrapper(this.chunk.getBiome(relX, relY, relZ), this.wrappedLevel);
 		#endif
 	}
 	

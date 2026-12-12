@@ -60,6 +60,31 @@ import static com.seibel.distanthorizons.lwjgl.LWJGLServiceProvider.LWJGL;
  */
 public class MinecraftGLWrapper
 {
+	// 26.4: GlStateManager is per OpenGL device and its GL calls aren't static. Only the OpenGL renderer
+	// path uses this wrapper (Quasar MC renders with Vulkan), so the device's copy is reached reflectively.
+	private static GlStateManager glStateManager;
+	private static GlStateManager gl()
+	{
+		if (glStateManager == null)
+		{
+			try
+			{
+				Object device = com.mojang.blaze3d.systems.RenderSystem.getDevice();
+				java.lang.reflect.Field backend = device.getClass().getDeclaredField("backend");
+				backend.setAccessible(true);
+				Object gl = backend.get(device);
+				java.lang.reflect.Method stateManager = gl.getClass().getDeclaredMethod("stateManager");
+				stateManager.setAccessible(true);
+				glStateManager = (GlStateManager) stateManager.invoke(gl);
+			}
+			catch (ReflectiveOperationException | ClassCastException e)
+			{
+				throw new IllegalStateException("OpenGL state is only available on the OpenGL backend", e);
+			}
+		}
+		return glStateManager;
+	}
+
 	public static final MinecraftGLWrapper INSTANCE = new MinecraftGLWrapper();
 	
 	private static final DhLogger LOGGER = new DhLoggerBuilder().build();
@@ -103,7 +128,7 @@ public class MinecraftGLWrapper
 		#if MC_VER <= MC_1_7_10
 		#elif MC_VER <= MC_1_12_2
 		#else
-		GlStateManager._enableScissorTest();
+		gl()._enableScissorTest();
 		#endif
 	}
 	/** @see GL11#GL_SCISSOR_TEST */
@@ -117,7 +142,7 @@ public class MinecraftGLWrapper
 		#if MC_VER <= MC_1_7_10
 	    #elif MC_VER <= MC_1_12_2
 	    #else
-		GlStateManager._disableScissorTest();
+		gl()._disableScissorTest();
 		#endif
 	}
 	
@@ -140,7 +165,7 @@ public class MinecraftGLWrapper
 	    #elif MC_VER <= MC_1_12_2
 	    GlStateManager.enableDepth();
 	    #else
-		GlStateManager._enableDepthTest();
+		gl()._enableDepthTest();
 		#endif
 	}
 	/** @see GL11#GL_DEPTH_TEST */
@@ -155,7 +180,7 @@ public class MinecraftGLWrapper
 	    #elif MC_VER <= MC_1_12_2
 	    GlStateManager.disableDepth();
 	    #else
-		GlStateManager._disableDepthTest();
+		gl()._disableDepthTest();
 		#endif
 	}
 
@@ -171,7 +196,7 @@ public class MinecraftGLWrapper
 	    #elif MC_VER <= MC_1_12_2
 	    GlStateManager.depthFunc(func);
 	    #else
-		GlStateManager._depthFunc(func);
+		gl()._depthFunc(func);
 		#endif
 	}
 	public int getActiveDepthFunc() { return LWJGL.glGetInteger(GL11.GL_DEPTH_FUNC); }
@@ -188,7 +213,7 @@ public class MinecraftGLWrapper
 	    #elif MC_VER <= MC_1_12_2
 	    GlStateManager.depthMask(true);
 	    #else
-		GlStateManager._depthMask(true);
+		gl()._depthMask(true);
 		#endif
 	}
 	/** @see GL11#glDepthMask(boolean) */
@@ -203,7 +228,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.depthMask(false);
 		#else
-		GlStateManager._depthMask(false); 
+		gl()._depthMask(false); 
 		#endif
 	}
 	
@@ -235,7 +260,7 @@ public class MinecraftGLWrapper
 		// MC has 8 blend indicies that can be set
 		for (int i = 0; i < 8; i++)
 		{
-			GlStateManager._enableBlend(i);
+			gl()._enableBlend(i);
 		}
 		
 		if (runDirectGlCall())
@@ -262,7 +287,7 @@ public class MinecraftGLWrapper
 		// MC has 8 blend indicies that can be set
 		for (int i = 0; i < 8; i++)
 		{
-			GlStateManager._disableBlend(i);
+			gl()._disableBlend(i);
 		}
 		
 		if (runDirectGlCall())
@@ -303,7 +328,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.tryBlendFuncSeparate(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
 		#else
-		GlStateManager._blendFuncSeparate(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
+		gl()._blendFuncSeparate(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
 		#endif
 	}
 	
@@ -323,7 +348,7 @@ public class MinecraftGLWrapper
 		}
 		
 		#if MC_VER > MC_1_12_2
-		GlStateManager._glBindFramebuffer(target, framebuffer);
+		gl()._glBindFramebuffer(target, framebuffer);
 		#endif
 	}
 	
@@ -369,7 +394,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.enableCull();
 		#else
-		GlStateManager._enableCull();
+		gl()._enableCull();
 		#endif
 	}
 	/** @see GL11#GL_CULL_FACE */
@@ -384,7 +409,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.disableCull();
 		#else
-		GlStateManager._disableCull();
+		gl()._disableCull();
 		#endif
 	}
 	
@@ -403,7 +428,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		return GlStateManager.generateTexture();
 		#else
-		return GlStateManager._genTexture();
+		return gl()._genTexture();
 		#endif
 	}
 	/** @see GL11#glDeleteTextures(int) */
@@ -414,7 +439,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.deleteTexture(texture);
 		#else
-		GlStateManager._deleteTexture(texture);
+		gl()._deleteTexture(texture);
 		#endif
 	}
 	
@@ -430,7 +455,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.setActiveTexture(textureId);
 		#else
-		GlStateManager._activeTexture(textureId);
+		gl()._activeTexture(textureId);
 		#endif
 	}
 	public int getActiveTexture() { return LWJGL.glGetInteger(GL11.GL_TEXTURE_BINDING_2D); }
@@ -450,7 +475,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.bindTexture(texture);
 		#else
-		GlStateManager._bindTexture(texture);
+		gl()._bindTexture(texture);
 		#endif
 	}
 	
@@ -469,7 +494,7 @@ public class MinecraftGLWrapper
 		#elif MC_VER <= MC_1_12_2
 		GlStateManager.viewport(x, y, viewportWidth, viewportHeight);
 		#else
-		GlStateManager._viewport(x,y, viewportWidth, viewportHeight);
+		org.lwjgl.opengl.GL11C.glViewport(x,y, viewportWidth, viewportHeight);
 		#endif
 	}
 	

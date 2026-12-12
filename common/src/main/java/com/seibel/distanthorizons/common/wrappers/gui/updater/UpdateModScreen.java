@@ -237,9 +237,12 @@ public class UpdateModScreen extends DhScreen
     #elif MC_VER <= MC_1_21_11
 	public void render(GuiGraphics matrices, int mouseX, int mouseY, float delta)
     #else
-	public void extractRenderState(GuiGraphicsExtractor matrices, int mouseX, int mouseY, float delta)
+	public void extractRenderState(GuiGraphicsExtractor matrices)
     #endif
 	{
+			int mouseX = matrices.mouseX();
+			int mouseY = matrices.mouseY();
+			float delta = matrices.partialTicks();
 		#if MC_VER <= MC_1_12_2
 		this.drawDefaultBackground(); // Render background
 		#elif MC_VER < MC_1_20_2
@@ -255,7 +258,7 @@ public class UpdateModScreen extends DhScreen
 		#elif MC_VER <= MC_1_21_11
 		super.render(matrices, mouseX, mouseY, delta); // Render the buttons
 		#else
-		super.extractRenderState(matrices, mouseX, mouseY, delta);
+		super.extractRenderState(matrices);
 		#endif
 		 
 		// Render the text's

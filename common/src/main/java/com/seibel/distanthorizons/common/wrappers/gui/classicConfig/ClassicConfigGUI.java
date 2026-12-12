@@ -271,7 +271,7 @@ public class ClassicConfigGUI
 				}
 				#else
 				AbstractWidget button = (AbstractWidget) buttonEntry.button;
-                if (button == null || !button.visible) continue;
+                if (button == null || !button.isVisible()) continue;
 
                 #if MC_VER < MC_1_19_4
                 double minX = button.x;
@@ -405,9 +405,12 @@ public class ClassicConfigGUI
 		#elif MC_VER <= MC_1_21_11
 		public void renderContent(GuiGraphics matrices, int mouseX, int mouseY, boolean hovered, float tickDelta)
 		#else
-		public void extractContent(GuiGraphicsExtractor matrices, int mouseX, int mouseY, boolean hovered, float tickDelta)
+		public void extractContent(GuiGraphicsExtractor matrices, boolean hovered)
 		#endif
 		{
+			int mouseX = matrices.mouseX();
+			int mouseY = matrices.mouseY();
+			float tickDelta = matrices.partialTicks();
 			try
 			{
 				// setting the "y" variable is necessary so each child item
@@ -447,7 +450,7 @@ public class ClassicConfigGUI
 						#if MC_VER <= MC_1_21_11
 						this.button.render(matrices, mouseX, mouseY, tickDelta);
 						#else
-						this.button.extractRenderState(matrices, mouseX, mouseY, tickDelta);
+						this.button.extractRenderState(matrices);
 						#endif
 					}	
 					#endif
@@ -468,7 +471,7 @@ public class ClassicConfigGUI
 					#elif MC_VER <= MC_1_21_11
 					this.resetButton.render(matrices, mouseX, mouseY, tickDelta);
 					#else
-					this.resetButton.extractRenderState(matrices, mouseX, mouseY, tickDelta);
+					this.resetButton.extractRenderState(matrices);
 					#endif
 				}
 				
@@ -487,7 +490,7 @@ public class ClassicConfigGUI
 					#elif MC_VER <= MC_1_21_11
 					this.indexButton.render(matrices, mouseX, mouseY, tickDelta);
 					#else
-					this.indexButton.extractRenderState(matrices, mouseX, mouseY, tickDelta);
+					this.indexButton.extractRenderState(matrices);
 					#endif
 				}
 				

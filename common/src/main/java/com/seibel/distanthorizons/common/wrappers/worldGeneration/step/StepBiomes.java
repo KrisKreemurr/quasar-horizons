@@ -69,6 +69,44 @@ public final class StepBiomes extends AbstractWorldGenStep
 		ArrayGridList<ChunkWrapper> chunkWrappers)
 	{
 		ArrayList<ChunkWrapper> chunksToGen = this.getChunkWrappersToGenerate(chunkWrappers);
+		
+		#if MC_VER >= MC_26_4_0
+		// 26.4 splits biomes in two, as vanilla's NOISE_BIOMES / BIOMES steps: every proto chunk first gets
+		// its noise biomes (quarter resolution), then each chunk is upscaled to a biome per block reading its
+		// neighbours' noise biomes (or, for chunks already further along, their stored biomes).
+		java.util.Map<Long, ChunkAccess> byPos = new java.util.HashMap<>();
+		for (ChunkWrapper wrapper : chunkWrappers)
+		{
+			ChunkAccess access = wrapper.getChunk();
+			byPos.put(access.getPos().pack(), access);
+			if (access instanceof net.minecraft.world.level.chunk.ProtoChunk proto && proto.getNoiseBiomeChunk() == null
+				&& !proto.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES))
+			{
+				this.dhChunkGen.confirmFutureWasRunSynchronously(
+					this.dhChunkGen.globalParams.generator.createNoiseBiomes(
+						this.dhChunkGen.globalParams.randomState,
+						Blender.of(worldGenRegion),
+						proto,
+						this.dhChunkGen.globalParams.mcServerLevel.palettedContainerFactory()));
+			}
+		}
+		net.minecraft.world.level.biome.NoiseBiomeResolver resolver = (quartX, quartY, quartZ) ->
+		{
+			ChunkAccess access = byPos.get(net.minecraft.world.level.ChunkPos.pack(
+				net.minecraft.core.QuartPos.toSection(quartX), net.minecraft.core.QuartPos.toSection(quartZ)));
+			if (access == null)
+			{
+				// outside the group: whatever the chunk under it would hold (vanilla always has the neighbours)
+				access = byPos.values().iterator().next();
+			}
+			if (access instanceof net.minecraft.world.level.chunk.ProtoChunk proto && proto.getNoiseBiomeChunk() != null)
+			{
+				return proto.getNoiseBiomeChunk().getNoiseBiome(quartX, quartY, quartZ);
+			}
+			return access.getBiome(net.minecraft.core.QuartPos.toBlock(quartX), net.minecraft.core.QuartPos.toBlock(quartY), net.minecraft.core.QuartPos.toBlock(quartZ));
+		};
+		#endif
+		
 		for (ChunkWrapper chunkWrapper : chunksToGen)
 		{
 			ChunkAccess chunk = chunkWrapper.getChunk();
@@ -103,12 +141,19 @@ public final class StepBiomes extends AbstractWorldGenStep
 							tParams.structFeatManager.forWorldGenRegion(worldGenRegion), 
 							chunk)
 					);
-			#else
+			#elif MC_VER < MC_26_4_0
 			chunk = this.dhChunkGen.confirmFutureWasRunSynchronously(
 						this.dhChunkGen.globalParams.generator.createBiomes(
 							this.dhChunkGen.globalParams.randomState, 
 							Blender.of(worldGenRegion),
 							tParams.structFeatManager.forWorldGenRegion(worldGenRegion), 
+							chunk)
+					);
+			#else
+			chunk = this.dhChunkGen.confirmFutureWasRunSynchronously(
+						this.dhChunkGen.globalParams.generator.createBiomes(
+							resolver,
+							this.dhChunkGen.globalParams.randomState,
 							chunk)
 					);
 			#endif

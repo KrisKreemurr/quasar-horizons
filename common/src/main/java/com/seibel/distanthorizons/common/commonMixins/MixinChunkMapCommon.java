@@ -106,7 +106,8 @@ public class MixinChunkMapCommon
 		try
 		{
 			// this will throw an exception if the biomes aren't set up
-			chunk.getNoiseBiome(0,0,0);
+			// 26.4: biomes are stored per block (getNoiseBiome is gone)
+			chunk.getBiome(chunk.getPos().getMinBlockX(), chunk.getMinY(), chunk.getPos().getMinBlockZ());
 		}
 		catch (Exception e)
 		{

@@ -69,7 +69,7 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-#elif MC_VER <= MC_26_3_0
+#else
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 #endif
@@ -279,6 +279,9 @@ public class MixinLevelRenderer
 	@Inject(at = @At("HEAD"), method = "executeOit")
 	private void executeOit(
 		final ChunkSectionsToRender chunkSectionsToRender, final FeatureRenderDispatcher.PreparedFrame featureFrame,
+		#if MC_VER >= MC_26_4_0
+		final boolean hasWaterMask,
+		#endif
 		CallbackInfo callback)
 	{ ClientApi.INSTANCE.renderFadeTransparent(); }
 	
