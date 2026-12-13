@@ -9,7 +9,7 @@ package com.seibel.distanthorizons.common.quasar;
 public final class QuasarMaskedApply
 {
 	public static boolean active() { return false; }
-	public static void request() { }
+	public static void request(Object renderParams) { }
 	public static void applyIfPending() { }
 }
 #else
@@ -23,6 +23,11 @@ import com.seibel.distanthorizons.common.render.blaze.wrappers.RenderPipelineBui
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeTextureViewWrapper;
 import com.seibel.distanthorizons.common.render.blaze.wrappers.texture.BlazeTextureWrapper;
 import com.seibel.distanthorizons.common.wrappers.minecraft.MinecraftRenderWrapper;
+import com.seibel.distanthorizons.common.render.blaze.wrappers.uniform.BlazeUniformBufferWrapper;
+import com.seibel.distanthorizons.core.render.RenderParams;
+import com.seibel.distanthorizons.core.util.RenderUtil;
+import com.seibel.distanthorizons.core.util.math.DhMat4f;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
 
 /**
  * Quasar Horizons (MC 26.4): DH's "Apply to MC" step, moved after Minecraft's main pass.
@@ -44,13 +49,19 @@ public final class QuasarMaskedApply
 	private static BlazeTextureWrapper dummyDepth;
 	private static final BlazeTextureViewWrapper MC_COLOR = new BlazeTextureViewWrapper();
 	private static final BlazeTextureViewWrapper MC_DEPTH = new BlazeTextureViewWrapper();
+	private static final BlazeUniformBufferWrapper UNIFORMS = new BlazeUniformBufferWrapper("maskedApplyUniformBlock");
+	private static final DhMat4f invMvmProj = new DhMat4f();
 	
 	private QuasarMaskedApply() { }
 	
 	public static boolean active() { return !failed; }
 	
-	/** In place of DH's full-screen copy: paste after the main pass instead. */
-	public static void request() { pending = true; }
+	/** In place of DH's full-screen copy: paste after the main pass instead (also does DH's far fade). */
+	public static void request(RenderParams renderParams)
+	{
+		invMvmProj.set(renderParams.dhInverseMvmProjectionMatrix);
+		pending = true;
+	}
 	
 	/** LevelRenderer.executeOutline HEAD. */
 	public static void applyIfPending()
@@ -63,11 +74,14 @@ public final class QuasarMaskedApply
 			dummyDepth.tryCreateOrResizeToScreenSize();
 			MC_COLOR.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());
 			MC_DEPTH.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getDepthTexture());
+			float far = RenderUtil.getFarClipPlaneDistanceInBlocks(); // same band as DH's far fade
+			UNIFORMS.putMat4f(invMvmProj).putFloat(far * 0.5f).putFloat(far * 0.9f).finishAndUpload();
 			try (RenderPassWrapper pass = new RenderPassWrapper(() -> "distantHorizons:QuasarMaskedApply", MC_COLOR, dummyDepth))
 			{
 				pass.bindTexture("uDhColorTexture", BlazeDhMetaRenderer.INSTANCE.dhColorTextureWrapper);
 				pass.bindTexture("uDhDepthTexture", BlazeDhMetaRenderer.INSTANCE.dhDepthTextureWrapper);
 				pass.bindTexture("uMcDepthTexture", MC_DEPTH);
+				pass.setUniform("maskedApplyUniformBlock", UNIFORMS);
 				pass.setVertexBuffer(screenVbo);
 				pass.setPipeline(pipeline);
 				pass.draw(4);
@@ -91,9 +105,10 @@ public final class QuasarMaskedApply
 		b.withDepthWrite(false);
 		b.withDepthTest(RenderPipelineBuilderWrapper.EDhDepthTest.NONE);
 		b.withColorWrite(true);
-		b.withoutBlend();
+		b.withBlend(BlendFunction.TRANSLUCENT);
 		b.withPolygonMode(RenderPipelineBuilderWrapper.EDhPolygonMode.FILL);
 		b.withName("quasar_masked_apply");
+		b.withUniformBuffer("maskedApplyUniformBlock");
 		b.withVertexShader("copy/blaze/vert");
 		b.withFragmentShader("quasar/apply/masked");
 		b.withSampler("uDhColorTexture");

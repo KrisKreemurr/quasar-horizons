@@ -142,6 +142,9 @@ public class BlazeDhFarFadeRenderer implements IDhFarFadeRenderer
 	@Override
 	public void render(RenderParams renderParams)
 	{
+		// Quasar Horizons (26.4): blends with MC's image, which isn't drawn yet at this point on 26.4 (garbage);
+		// the far fade is done in QuasarMaskedApply instead, over the real sky
+		if (com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.active()) return;
 		this.tryInit();
 		
 		

@@ -92,7 +92,7 @@ public class BlazeDhMetaRenderer implements IDhMetaRenderer
 		// Quasar Horizons (26.4): the main pass after this clears MC's colour target; paste after it instead
 		if (com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.active())
 		{
-			com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.request();
+			com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.request(renderParams);
 			return;
 		}
 		this.mcColorTextureWrapper.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());

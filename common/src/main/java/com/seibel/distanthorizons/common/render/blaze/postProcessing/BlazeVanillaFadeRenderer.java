@@ -122,7 +122,7 @@ public class BlazeVanillaFadeRenderer implements IDhVanillaFadeRenderer
 			pipelineBuilder.withName("vanilla_fade");
 			
 			pipelineBuilder.withVertexShader("fade/blaze/vert");
-			pipelineBuilder.withFragmentShader("fade/blaze/vanilla_fade");
+			pipelineBuilder.withFragmentShader("quasar/fade/vanilla_fade"); // Quasar Horizons: clouds past the fade band stay
 			
 			pipelineBuilder.withSampler("uMcDepthTexture");
 			pipelineBuilder.withSampler("uCombinedMcDhColorTexture");
