@@ -270,6 +270,7 @@ public class MixinLevelRenderer
 		final FeatureRenderDispatcher.PreparedFrame featureFrame,
 		CallbackInfo callback)
 	{
+		com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.applyIfPending(); // Quasar Horizons (26.4)
 		ClientApi.INSTANCE.renderDeferredLodsForShaders();
 		ClientApi.INSTANCE.renderFadeOpaque();
 	}

@@ -89,6 +89,12 @@ public class BlazeDhMetaRenderer implements IDhMetaRenderer
 	@Override
 	public void copyToMcTexture(RenderParams renderParams)
 	{
+		// Quasar Horizons (26.4): the main pass after this clears MC's colour target; paste after it instead
+		if (com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.active())
+		{
+			com.seibel.distanthorizons.common.quasar.QuasarMaskedApply.request();
+			return;
+		}
 		this.mcColorTextureWrapper.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());
 		BlazeDhCopyRenderer.INSTANCE.render(this.dhColorTextureWrapper, this.mcColorTextureWrapper);
 	}
