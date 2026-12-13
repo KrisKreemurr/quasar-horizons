@@ -18,23 +18,35 @@ uniform sampler2D uMcDepthTexture;
 layout (std140) uniform maskedApplyUniformBlock
 {
     mat4 uDhInvMvmProj;
+    mat4 uMcInvMvmProj;
     float uFadeStart;
     float uFadeEnd;
 };
 
 void main()
 {
-    if (texture(uMcDepthTexture, texCoord).r != 0.0) discard; // Minecraft drew here (terrain, entities, clouds...)
+    float mcDepth = texture(uMcDepthTexture, texCoord).r;
     vec4 dh = texture(uDhColorTexture, texCoord);
     float dhDepth = texture(uDhDepthTexture, texCoord).r;
     if (dh.a <= 0.0 && dhDepth == 0.0) discard; // no LOD here: keep vanilla's sky
     
     float fade = 1.0;
+    float dhDist = 1.0e30;
     if (dhDepth != 0.0)
     {
         vec4 p = uDhInvMvmProj * vec4(texCoord * 2.0 - 1.0, dhDepth, 1.0);
-        float dist = length(p.xyz / p.w);
-        fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, dist);
+        dhDist = length(p.xyz / p.w);
+        fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, dhDist);
+    }
+    if (mcDepth != 0.0)
+    {
+        // Minecraft drew something here. Real terrain always wins (the LODs under it are its own stand-in), but a
+        // cloud far behind a LOD hill must go behind it: the LOD wins only when clearly nearer (32 blocks), which
+        // keeps the vanilla/LOD seam from flickering.
+        if (dhDepth == 0.0) discard;
+        vec4 m = uMcInvMvmProj * vec4(texCoord * 2.0 - 1.0, mcDepth, 1.0);
+        float mcDist = length(m.xyz / m.w);
+        if (dhDist + 32.0 >= mcDist) discard;
     }
     float a = clamp(dh.a, 0.0, 1.0) * fade;
     if (a <= 0.0) discard;

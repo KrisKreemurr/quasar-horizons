@@ -51,6 +51,7 @@ public final class QuasarMaskedApply
 	private static final BlazeTextureViewWrapper MC_DEPTH = new BlazeTextureViewWrapper();
 	private static final BlazeUniformBufferWrapper UNIFORMS = new BlazeUniformBufferWrapper("maskedApplyUniformBlock");
 	private static final DhMat4f invMvmProj = new DhMat4f();
+	private static final DhMat4f mcInvMvmProj = new DhMat4f();
 	
 	private QuasarMaskedApply() { }
 	
@@ -60,6 +61,9 @@ public final class QuasarMaskedApply
 	public static void request(RenderParams renderParams)
 	{
 		invMvmProj.set(renderParams.dhInverseMvmProjectionMatrix);
+		mcInvMvmProj.set(renderParams.mcProjectionMatrix);
+		mcInvMvmProj.multiply(renderParams.mcModelViewMatrix);
+		mcInvMvmProj.invert();
 		pending = true;
 	}
 	
@@ -75,7 +79,7 @@ public final class QuasarMaskedApply
 			MC_COLOR.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getColorTexture());
 			MC_DEPTH.tryWrap(MinecraftRenderWrapper.INSTANCE.getRenderTarget().getDepthTexture());
 			float far = RenderUtil.getFarClipPlaneDistanceInBlocks(); // same band as DH's far fade
-			UNIFORMS.putMat4f(invMvmProj).putFloat(far * 0.5f).putFloat(far * 0.9f).finishAndUpload();
+			UNIFORMS.putMat4f(invMvmProj).putMat4f(mcInvMvmProj).putFloat(far * 0.5f).putFloat(far * 0.9f).finishAndUpload();
 			try (RenderPassWrapper pass = new RenderPassWrapper(() -> "distantHorizons:QuasarMaskedApply", MC_COLOR, dummyDepth))
 			{
 				pass.bindTexture("uDhColorTexture", BlazeDhMetaRenderer.INSTANCE.dhColorTextureWrapper);
