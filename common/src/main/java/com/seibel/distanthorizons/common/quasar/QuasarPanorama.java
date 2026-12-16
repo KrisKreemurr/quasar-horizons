@@ -668,6 +668,8 @@ public final class QuasarPanorama
 	private static boolean rememberedFailed = false;
 	private static int rememberedFacesThisSecond = 0, shownRememberedFaces = 0;
 	private static long rememberedSecondStart = 0;
+	private static final int REMEMBERED_FACES_PER_SECOND = 30;
+	private static long lastRememberedFaceMs = 0;
 	
 	/**
 	 * While in {@code dimension}: keep a far-terrain cube centred at (x, y, z), the place a portal from another
@@ -690,6 +692,10 @@ public final class QuasarPanorama
 				long used = Math.max(p.lastUsedMs, p.lastRequestMs);
 				if (oldest == null || used < Math.max(oldest.lastUsedMs, oldest.lastRequestMs)) oldest = p;
 			}
+			// remembered-thrash-1: never evict a slot that is still being asked for. With more portal spots than
+			// slots, each request evicted another and none ever finished (0 ready, a face every frame, forever);
+			// the extra spots simply go without until a slot frees up.
+			if (oldest.dimension != null && now - oldest.lastRequestMs <= PORTAL_IDLE_MS) return;
 			slot = oldest;
 			slot.dimension = dimension;
 			slot.valid = false;
@@ -796,6 +802,11 @@ public final class QuasarPanorama
 					}
 				}
 			}
+			// remembered-rate-1: at most REMEMBERED_FACES_PER_SECOND faces (a cube in ~0.2 s), not one every frame
+			if (building != null && now - lastRememberedFaceMs < 1000 / REMEMBERED_FACES_PER_SECOND)
+			{
+				building = null;
+			}
 			if (building != null)
 			{
 				if (now - building.lastRequestMs > PORTAL_IDLE_MS)
@@ -805,6 +816,7 @@ public final class QuasarPanorama
 				else
 				{
 					DhGpuTimer.mark("Remembered panorama face");
+					lastRememberedFaceMs = now;
 					int f = building.nextFace, back = 1 - building.front;
 					renderFaceInto(params, building.colors[back][f], building.depths[back][f], building.centers[back], f,
 						building.builtStart, building.builtSize, building.viewProj[back][f], building.invViewProj[back][f]);
