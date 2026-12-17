@@ -28,7 +28,9 @@ void main()
     float mcDepth = texture(uMcDepthTexture, texCoord).r;
     vec4 dh = texture(uDhColorTexture, texCoord);
     float dhDepth = texture(uDhDepthTexture, texCoord).r;
-    if (dh.a <= 0.0 && dhDepth == 0.0) discard; // no LOD here: keep vanilla's sky
+    // No LOD here: keep vanilla's sky (sun, moon, stars). Test depth, not alpha: DH's post passes (far fade, AA)
+    // leave the colour target opaque over the sky, which painted the plain sky colour over the sun (sun-fix-1).
+    if (dhDepth == 0.0) discard;
     
     float fade = 1.0;
     float dhDist = 1.0e30;
